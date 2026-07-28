@@ -78,7 +78,7 @@ export async function publishCommentToGitLab(
     },
     async () => {
       try {
-        const project = await glClient.resolveProject(repo.gitlabProjectPath);
+        const project = await glClient.resolveProject(repo.gitlabProjectPath!);
         const mr = await glClient.getMR(project.id, mrIid);
 
         const { noteId, discussionId, isInline } = await publishSingleComment(

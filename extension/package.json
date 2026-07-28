@@ -1,7 +1,7 @@
 {
   "name": "reviewflow",
-  "displayName": "ReviewFlow \u2014 GitLab Code Reviews",
-  "description": "Review code where you write it. IDE-native GitLab merge request workspace for Cursor and VS Code \u2014 draft comments, review sessions, and publish to GitLab without leaving the editor.",
+  "displayName": "ReviewFlow \u2014 Code Reviews",
+  "description": "Review code where you write it. IDE-native code review workspace for Cursor and VS Code \u2014 draft comments, review sessions, and publish to GitLab or GitHub without leaving the editor.",
   "version": "0.1.0",
   "publisher": "LuyandaLia",
   "author": {
@@ -86,12 +86,12 @@
       },
       {
         "view": "reviewflow.repositories",
-        "contents": "Setup is not complete yet.\n[$(rocket) Complete Setup](command:reviewflow.setup)\n\nConnect to GitLab in under a minute.",
+        "contents": "Setup is not complete yet.\n[$(rocket) Complete Setup](command:reviewflow.setup)\n\nConnect to GitLab or GitHub in under a minute.",
         "when": "reviewflow.backendAvailable && !reviewflow.hasInstances && reviewflow.setupPending"
       },
       {
         "view": "reviewflow.repositories",
-        "contents": "No GitLab instances configured.\n[$(server) Set Up ReviewFlow](command:reviewflow.setup)\n\nConnect to GitLab to start reviewing code.",
+        "contents": "No providers configured.\n[$(server) Set Up ReviewFlow](command:reviewflow.setup)\n\nConnect to GitLab or GitHub to start reviewing code.",
         "when": "reviewflow.backendAvailable && !reviewflow.hasInstances && !reviewflow.setupPending"
       }
     ],
@@ -114,6 +114,16 @@
       {
         "command": "reviewflow.removeGitLabInstance",
         "title": "ReviewFlow: Remove GitLab Instance",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "reviewflow.addGitHubAccount",
+        "title": "ReviewFlow: Add GitHub Account",
+        "icon": "$(add)"
+      },
+      {
+        "command": "reviewflow.removeGitHubAccount",
+        "title": "ReviewFlow: Remove GitHub Account",
         "icon": "$(trash)"
       },
       {
@@ -167,17 +177,17 @@
       },
       {
         "command": "reviewflow.publishDraftComment",
-        "title": "ReviewFlow: Publish Comment to GitLab",
+        "title": "ReviewFlow: Publish Comment",
         "icon": "$(cloud-upload)"
       },
       {
         "command": "reviewflow.publishReviewSession",
-        "title": "ReviewFlow: Publish Session to GitLab",
+        "title": "ReviewFlow: Publish Session",
         "icon": "$(cloud-upload)"
       },
       {
         "command": "reviewflow.syncReviewSession",
-        "title": "ReviewFlow: Sync Session with GitLab",
+        "title": "ReviewFlow: Sync Session",
         "icon": "$(sync)"
       },
       {
@@ -266,6 +276,11 @@
         {
           "command": "reviewflow.removeGitLabInstance",
           "when": "view == reviewflow.repositories && viewItem == gitlabInstance",
+          "group": "inline"
+        },
+        {
+          "command": "reviewflow.removeGitHubAccount",
+          "when": "view == reviewflow.repositories && viewItem == githubAccount",
           "group": "inline"
         },
         {
@@ -399,6 +414,14 @@
       "commandPalette": [
         {
           "command": "reviewflow.addGitLabInstance",
+          "when": "false"
+        },
+        {
+          "command": "reviewflow.addGitHubAccount",
+          "when": "false"
+        },
+        {
+          "command": "reviewflow.removeGitHubAccount",
           "when": "false"
         },
         {

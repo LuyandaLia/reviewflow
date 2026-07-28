@@ -1,10 +1,11 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
-import type { DraftComment, GitLabInstance, Repository, ReviewSession } from '../models/types';
+import type { DraftComment, GitHubAccount, GitLabInstance, Repository, ReviewSession } from '../models/types';
 import type { BackendClient } from '../api/backendClient';
 
 export type RepositoryTreeItem =
   | InstanceTreeItem
+  | GitHubAccountTreeItem
   | RepoTreeItem
   | ReviewSessionTreeItem
   | EmptySessionsItem
@@ -22,14 +23,28 @@ export class InstanceTreeItem extends vscode.TreeItem {
   }
 }
 
+export class GitHubAccountTreeItem extends vscode.TreeItem {
+  readonly contextValue = 'githubAccount';
+
+  constructor(readonly account: GitHubAccount) {
+    super(account.displayName, vscode.TreeItemCollapsibleState.Expanded);
+    this.description = account.username ? `@${account.username}` : account.baseUrl;
+    this.iconPath = new vscode.ThemeIcon('github');
+    this.tooltip = account.username
+      ? `${account.displayName}\n@${account.username}\n${account.baseUrl}`
+      : `${account.displayName}\n${account.baseUrl}`;
+  }
+}
+
 export class RepoTreeItem extends vscode.TreeItem {
   readonly contextValue = 'repository';
 
   constructor(readonly repo: Repository) {
     super(repo.displayName, vscode.TreeItemCollapsibleState.Collapsed);
-    this.description = repo.gitlabProjectPath;
+    const projectPath = repo.providerType === 'github' ? repo.githubRepoPath : repo.gitlabProjectPath;
+    this.description = projectPath ?? undefined;
     this.iconPath = new vscode.ThemeIcon('repo');
-    this.tooltip = `${repo.displayName}\n${repo.localPath}\n${repo.gitlabProjectPath}`;
+    this.tooltip = `${repo.displayName}\n${repo.localPath}\n${projectPath ?? ''}`;
   }
 }
 
@@ -77,11 +92,13 @@ export class DraftCommentTreeItem extends vscode.TreeItem {
     super(`${basename}:${comment.lineNumber}`, vscode.TreeItemCollapsibleState.None);
     this.description = comment.commentText.split('\n')[0];
 
+    const provider = repo.providerType === 'github' ? 'GitHub' : 'GitLab';
+    const prLabel = repo.providerType === 'github' ? `PR #${comment.gitlabMrIid}` : `MR !${comment.gitlabMrIid}`;
     const statusLabel =
       comment.status === 'published'
         ? comment.publishedByUsername
-          ? `Published to GitLab by @${comment.publishedByUsername}`
-          : 'Published to GitLab'
+          ? `Published to ${provider} by @${comment.publishedByUsername}`
+          : `Published to ${provider}${comment.gitlabMrIid ? ` (${prLabel})` : ''}`
         : comment.status === 'failed'
           ? 'Publish failed — right-click to retry'
           : comment.origin === 'ai'
@@ -123,7 +140,7 @@ export class RepositoryTreeProvider
   private readonly _onStatusChanged = new vscode.EventEmitter<BackendStatus>();
   readonly onStatusChanged: vscode.Event<BackendStatus> = this._onStatusChanged.event;
 
-  private _reposByInstance = new Map<string, Repository[]>();
+  private _reposByProvider = new Map<string, Repository[]>();
   private _backendStatus: BackendStatus | undefined;
   private _ready = false;
 
@@ -143,7 +160,13 @@ export class RepositoryTreeProvider
 
   async getChildren(element?: RepositoryTreeItem): Promise<RepositoryTreeItem[]> {
     if (element instanceof InstanceTreeItem) {
-      return (this._reposByInstance.get(element.instance.id) ?? []).map(
+      return (this._reposByProvider.get(element.instance.id) ?? []).map(
+        (r) => new RepoTreeItem(r),
+      );
+    }
+
+    if (element instanceof GitHubAccountTreeItem) {
+      return (this._reposByProvider.get(element.account.id) ?? []).map(
         (r) => new RepoTreeItem(r),
       );
     }
@@ -168,26 +191,47 @@ export class RepositoryTreeProvider
       }
     }
 
-    // Root: fetch all instances and repos
+    // Root: fetch all instances, GitHub accounts, and repos
     try {
-      const [instances, repos] = await Promise.all([
+      const [gitlabInstances, githubAccounts, repos] = await Promise.all([
         this.client.listGitLabInstances(),
+        this.client.listGitHubAccounts(),
         this.client.listRepositories(),
       ]);
 
-      this._reposByInstance = new Map(instances.map((i) => [i.id, []]));
+      this._reposByProvider = new Map([
+        ...gitlabInstances.map((i): [string, Repository[]] => [i.id, []]),
+        ...githubAccounts.map((a): [string, Repository[]] => [a.id, []]),
+      ]);
+
       for (const repo of repos) {
-        this._reposByInstance.get(repo.gitlabInstanceId)?.push(repo);
+        const parentId = repo.providerType === 'github'
+          ? repo.githubAccountId
+          : repo.gitlabInstanceId;
+        if (parentId) {
+          this._reposByProvider.get(parentId)?.push(repo);
+        }
       }
 
+      const hasProviders = gitlabInstances.length > 0 || githubAccounts.length > 0;
       await this._applyStatus('available');
       await vscode.commands.executeCommand(
         'setContext',
         'reviewflow.hasInstances',
-        instances.length > 0,
+        hasProviders,
       );
 
-      return instances.map((i) => new InstanceTreeItem(i));
+      // Interleave GitLab instances and GitHub accounts sorted by display name
+      const rootItems: RepositoryTreeItem[] = [
+        ...gitlabInstances.map((i) => new InstanceTreeItem(i)),
+        ...githubAccounts.map((a) => new GitHubAccountTreeItem(a)),
+      ].sort((a, b) => {
+        const aName = a instanceof InstanceTreeItem ? a.instance.displayName : a instanceof GitHubAccountTreeItem ? a.account.displayName : '';
+        const bName = b instanceof InstanceTreeItem ? b.instance.displayName : b instanceof GitHubAccountTreeItem ? b.account.displayName : '';
+        return aName.localeCompare(bName);
+      });
+
+      return rootItems;
     } catch {
       await this._applyStatus('unavailable');
       return [];

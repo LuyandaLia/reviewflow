@@ -41,6 +41,9 @@ async def init_db() -> None:
         await conn.executescript(sql4)
         await _migrate_add_publish_metadata(conn)
         await _migrate_add_gitlab_user_email(conn)
+        sql5 = (_MIGRATIONS_DIR / "005_github_accounts.sql").read_text()
+        await conn.executescript(sql5)
+        await _migrate_add_github_support(conn)
 
 
 async def _migrate_remove_project_id(conn: aiosqlite.Connection) -> None:
@@ -193,3 +196,35 @@ async def _migrate_add_gitlab_user_email(conn: aiosqlite.Connection) -> None:
     if "email" not in columns:
         await conn.execute("ALTER TABLE gitlab_users ADD COLUMN email TEXT")
         await conn.commit()
+
+
+async def _migrate_add_github_support(conn: aiosqlite.Connection) -> None:
+    """One-time migration: add provider_type, github_account_id, github_repo_path to
+    repositories and make gitlab_instance_id nullable (requires table rebuild)."""
+    async with conn.execute("PRAGMA table_info(repositories)") as cursor:
+        columns = {row[1] for row in await cursor.fetchall()}
+    if "provider_type" in columns:
+        return
+
+    await conn.executescript("""
+        CREATE TABLE repositories_new (
+            id                  TEXT PRIMARY KEY,
+            local_path          TEXT NOT NULL UNIQUE,
+            provider_type       TEXT NOT NULL DEFAULT 'gitlab',
+            gitlab_instance_id  TEXT REFERENCES gitlab_instances(id) ON DELETE RESTRICT,
+            github_account_id   TEXT REFERENCES github_accounts(id) ON DELETE RESTRICT,
+            gitlab_project_path TEXT,
+            github_repo_path    TEXT,
+            display_name        TEXT NOT NULL,
+            created_at          TEXT NOT NULL,
+            updated_at          TEXT NOT NULL
+        );
+        INSERT INTO repositories_new
+            (id, local_path, provider_type, gitlab_instance_id, github_account_id,
+             gitlab_project_path, github_repo_path, display_name, created_at, updated_at)
+        SELECT id, local_path, 'gitlab', gitlab_instance_id, NULL,
+               gitlab_project_path, NULL, display_name, created_at, updated_at
+        FROM repositories;
+        DROP TABLE repositories;
+        ALTER TABLE repositories_new RENAME TO repositories;
+    """)

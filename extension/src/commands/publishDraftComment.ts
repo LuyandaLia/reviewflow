@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import type { BackendClient } from '../api/backendClient';
+import { publishCommentToGitHub } from '../github/publishGithubComment';
 import { publishCommentToGitLab } from '../gitlab/publishComment';
 import type { SecretStorageService } from '../gitlab/secretStorageService';
 import type { CommentUiSync } from './inlineCommentActions';
@@ -13,13 +14,11 @@ export async function publishDraftComment(
   secrets: SecretStorageService,
   extensionContext: vscode.ExtensionContext,
 ): Promise<void> {
-  const success = await publishCommentToGitLab(
-    item.comment,
-    item.repo,
-    client,
-    secrets,
-    extensionContext,
-  );
+  const publish = item.repo.providerType === 'github'
+    ? publishCommentToGitHub
+    : publishCommentToGitLab;
+
+  const success = await publish(item.comment, item.repo, client, secrets, extensionContext);
 
   if (success) {
     treeProvider.refresh();

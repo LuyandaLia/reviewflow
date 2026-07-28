@@ -68,7 +68,7 @@ export async function getOrPromptPat(
     // Non-fatal — PAT is valid, user profile storage is best-effort
   }
 
-  const identity = _isProjectBot(user.username) ? user.name : `@${user.username}`;
+  const identity = isProjectBot(user.username) ? user.name : `@${user.username}`;
   vscode.window.showInformationMessage(`ReviewFlow: ✓ Connected as ${identity}`);
   return trimmed;
 }
@@ -146,7 +146,7 @@ export async function publishSingleComment(
   diffRefs: { base_sha: string; head_sha: string; start_sha: string } | null,
   reviewer?: ReviewerIdentity,
 ): Promise<PublishResult> {
-  const body = _buildCommentBody(comment, reviewer);
+  const body = buildCommentBody(comment, reviewer);
 
   const position = diffRefs
     ? {
@@ -165,7 +165,7 @@ export async function publishSingleComment(
   };
 }
 
-function _buildCommentBody(comment: DraftComment, reviewer?: ReviewerIdentity): string {
+export function buildCommentBody(comment: DraftComment, reviewer?: ReviewerIdentity): string {
   const text =
     comment.severity !== 'info'
       ? `**[${comment.severity.toUpperCase()}]** ${comment.commentText}`
@@ -176,7 +176,7 @@ function _buildCommentBody(comment: DraftComment, reviewer?: ReviewerIdentity): 
 }
 
 function _buildFooter(reviewer?: ReviewerIdentity): string {
-  if (!reviewer || _isProjectBot(reviewer.username)) {
+  if (!reviewer || isProjectBot(reviewer.username)) {
     return '*ReviewFlow*';
   }
   const profileUrl = `${reviewer.instanceOrigin}/${reviewer.username}`;
@@ -184,7 +184,7 @@ function _buildFooter(reviewer?: ReviewerIdentity): string {
   return `**ReviewFlow**\n\n[${label}](${profileUrl})`;
 }
 
-function _isProjectBot(username: string): boolean {
+export function isProjectBot(username: string): boolean {
   return /^project_\d+_bot/.test(username);
 }
 

@@ -75,3 +75,25 @@ class DuplicateSessionNameError(ReviewFlowError):
             "DUPLICATE_SESSION_NAME",
             "A review session with this name already exists for this repository.",
         )
+
+
+class GitHubAccountNotFoundError(ReviewFlowError):
+    def __init__(self) -> None:
+        super().__init__("GITHUB_ACCOUNT_NOT_FOUND", "GitHub account not found.", 404)
+
+
+class GitHubAccountHasRepositoriesError(ReviewFlowError):
+    def __init__(self, count: int) -> None:
+        noun = "repository" if count == 1 else "repositories"
+        super().__init__(
+            "GITHUB_ACCOUNT_HAS_REPOSITORIES",
+            f"Cannot delete account: {count} {noun} registered to it.",
+        )
+
+
+class DuplicateGitHubAccountUrlError(ReviewFlowError):
+    def __init__(self) -> None:
+        super().__init__(
+            "DUPLICATE_GITHUB_ACCOUNT_URL",
+            "A GitHub account with this base URL is already registered.",
+        )
