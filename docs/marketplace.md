@@ -176,7 +176,7 @@ Create an Open VSX account at [open-vsx.org](https://open-vsx.org/).
 | Field | Value | Purpose |
 |-------|-------|---------|
 | `name` | `reviewflow` | Extension identifier (with publisher: `LuyandaLia.reviewflow`) |
-| `displayName` | `ReviewFlow — GitLab Code Reviews` | Marketplace title |
+| `displayName` | `ReviewFlow — Github and GitLab Code Reviews on the IDE` | Marketplace title |
 | `description` | Tagline + feature summary | Short listing description |
 | `version` | Semver | Release version |
 | `publisher` | `LuyandaLia` | Publisher namespace |

@@ -1,4 +1,4 @@
-# ReviewFlow — GitLab Code Reviews
+# ReviewFlow — Github and GitLab Code Reviews on the IDE
 
 **Review code where you write it.**
 
