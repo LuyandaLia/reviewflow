@@ -211,7 +211,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand(
       'reviewflow.syncReviewSession',
       (item: ReviewSessionTreeItem) =>
-        syncReviewSession(item, client, treeProvider, commentController, secretsService),
+        syncReviewSession(item, client, treeProvider, commentController, secretsService, context),
     ),
 
     vscode.commands.registerCommand(

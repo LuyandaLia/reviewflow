@@ -86,6 +86,8 @@ export async function publishInlineComment(
       publishedByUserId: null,
       publishedByUsername: null,
       publishedAt: null,
+      remoteAuthor: null,
+      isResolved: false,
       createdAt: '',
       updatedAt: '',
     };
@@ -143,6 +145,8 @@ export async function publishReviewComment(
     publishedByUserId: null,
     publishedByUsername: null,
     publishedAt: null,
+    remoteAuthor: null,
+    isResolved: false,
     createdAt: '',
     updatedAt: '',
   };

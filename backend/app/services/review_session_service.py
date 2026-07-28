@@ -114,8 +114,22 @@ class ReviewSessionService:
         await self._db.execute("DELETE FROM review_sessions WHERE id = ?", (session_id,))
         await self._db.commit()
 
+    async def touch_synced_at(self, session_id: str) -> ReviewSession:
+        session = await self.get(session_id)
+        now = datetime.now(timezone.utc)
+        await self._db.execute(
+            "UPDATE review_sessions SET last_synced_at = ?, updated_at = ? WHERE id = ?",
+            (now.isoformat(), now.isoformat(), session_id),
+        )
+        await self._db.commit()
+        session.last_synced_at = now
+        session.updated_at = now
+        return session
+
 
 def _row_to_session(row: aiosqlite.Row) -> ReviewSession:
+    keys = row.keys() if hasattr(row, "keys") else []
+    raw_synced = row["last_synced_at"] if "last_synced_at" in keys else None
     return ReviewSession(
         id=row["id"],
         repository_id=row["repository_id"],
@@ -123,4 +137,5 @@ def _row_to_session(row: aiosqlite.Row) -> ReviewSession:
         is_active=bool(row["is_active"]),
         created_at=datetime.fromisoformat(row["created_at"]),
         updated_at=datetime.fromisoformat(row["updated_at"]),
+        last_synced_at=datetime.fromisoformat(raw_synced) if raw_synced else None,
     )

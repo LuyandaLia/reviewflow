@@ -18,13 +18,15 @@ class DraftComment:
     comment_text: str
     severity: str
     status: str
-    origin: str
+    origin: str  # 'manual' | 'ai' | 'imported'
     gitlab_note_id: Optional[str]
     gitlab_discussion_id: Optional[str]
     gitlab_mr_iid: Optional[int]
     published_by_user_id: Optional[int]
     published_by_username: Optional[str]
     published_at: Optional[str]
+    remote_author: Optional[str]
+    is_resolved: bool
     created_at: datetime
     updated_at: datetime
 
@@ -54,6 +56,25 @@ class UpdatePublishStatusRequest(BaseModel):
     published_at: Optional[str] = None
 
 
+class UpsertImportedCommentRequest(BaseModel):
+    """Upsert a single comment imported from a remote provider.
+
+    Matched by gitlab_note_id. Inserts if not found; updates comment_text,
+    is_resolved, and remote_author if found and origin is 'imported'.
+    Local manual/ai drafts are never overwritten.
+    """
+    review_session_id: str
+    gitlab_note_id: str
+    gitlab_discussion_id: Optional[str] = None
+    gitlab_mr_iid: Optional[int] = None
+    file_path: str
+    line_number: int
+    end_line_number: Optional[int] = None
+    comment_text: str
+    remote_author: Optional[str] = None
+    is_resolved: bool = False
+
+
 class DraftCommentResponse(BaseModel):
     id: str
     repository_id: str
@@ -71,6 +92,8 @@ class DraftCommentResponse(BaseModel):
     published_by_user_id: Optional[int]
     published_by_username: Optional[str]
     published_at: Optional[str]
+    remote_author: Optional[str]
+    is_resolved: bool
     created_at: str
     updated_at: str
 
@@ -93,6 +116,8 @@ class DraftCommentResponse(BaseModel):
             published_by_user_id=c.published_by_user_id,
             published_by_username=c.published_by_username,
             published_at=c.published_at,
+            remote_author=c.remote_author,
+            is_resolved=c.is_resolved,
             created_at=c.created_at.isoformat(),
             updated_at=c.updated_at.isoformat(),
         )
