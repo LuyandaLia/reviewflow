@@ -1,6 +1,6 @@
 {
   "name": "reviewflow",
-  "displayName": "ReviewFlow \u2014 Code Reviews",
+  "displayName": "ReviewFlow \u2014 Github and GitLab Code Reviews on the IDE",
   "description": "Review code where you write it. IDE-native code review workspace for Cursor and VS Code \u2014 draft comments, review sessions, and publish to GitLab or GitHub without leaving the editor.",
   "version": "0.1.0",
   "publisher": "LuyandaLia",
