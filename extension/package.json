@@ -2,7 +2,7 @@
   "name": "reviewflow",
   "displayName": "ReviewFlow \u2014 GitLab Code Reviews",
   "description": "Review code where you write it. IDE-native GitLab merge request workspace for Cursor and VS Code \u2014 draft comments, review sessions, and publish to GitLab without leaving the editor.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "LuyandaLia",
   "author": {
     "name": "Luyanda Gcabo",
