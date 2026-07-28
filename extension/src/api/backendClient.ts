@@ -1,8 +1,10 @@
 import type {
   CreateDraftCommentInput,
+  CreateGitHubAccountInput,
   CreateGitLabInstanceInput,
   CreateRepositoryInput,
   DraftComment,
+  GitHubAccount,
   GitLabInstance,
   GitLabUser,
   Repository,
@@ -28,6 +30,15 @@ interface RawGitLabInstance {
   base_url: string;
   api_path: string;
   ca_bundle_path: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface RawGitHubAccount {
+  id: string;
+  display_name: string;
+  base_url: string;
+  username: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -66,8 +77,11 @@ interface RawGitLabUser {
 interface RawRepository {
   id: string;
   local_path: string;
-  gitlab_instance_id: string;
-  gitlab_project_path: string;
+  provider_type: string;
+  gitlab_instance_id: string | null;
+  github_account_id: string | null;
+  gitlab_project_path: string | null;
+  github_repo_path: string | null;
   display_name: string;
   created_at: string;
   updated_at: string;
@@ -89,6 +103,17 @@ function toInstance(raw: RawGitLabInstance): GitLabInstance {
     baseUrl: raw.base_url,
     apiPath: raw.api_path,
     caBundlePath: raw.ca_bundle_path,
+    createdAt: raw.created_at,
+    updatedAt: raw.updated_at,
+  };
+}
+
+function toGitHubAccount(raw: RawGitHubAccount): GitHubAccount {
+  return {
+    id: raw.id,
+    displayName: raw.display_name,
+    baseUrl: raw.base_url,
+    username: raw.username,
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,
   };
@@ -133,8 +158,11 @@ function toRepository(raw: RawRepository): Repository {
   return {
     id: raw.id,
     localPath: raw.local_path,
+    providerType: (raw.provider_type ?? 'gitlab') as 'gitlab' | 'github',
     gitlabInstanceId: raw.gitlab_instance_id,
+    githubAccountId: raw.github_account_id,
     gitlabProjectPath: raw.gitlab_project_path,
+    githubRepoPath: raw.github_repo_path,
     displayName: raw.display_name,
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,
@@ -183,6 +211,8 @@ export class BackendClient {
     return json as T;
   }
 
+  // ── GitLab Instances ──────────────────────────────────────────────────────
+
   async listGitLabInstances(): Promise<GitLabInstance[]> {
     const raw = await this.request<RawGitLabInstance[]>('GET', '/gitlab-instances');
     return raw.map(toInstance);
@@ -202,6 +232,37 @@ export class BackendClient {
     await this.request<void>('DELETE', `/gitlab-instances/${id}`);
   }
 
+  // ── GitHub Accounts ───────────────────────────────────────────────────────
+
+  async listGitHubAccounts(): Promise<GitHubAccount[]> {
+    const raw = await this.request<RawGitHubAccount[]>('GET', '/github-accounts');
+    return raw.map(toGitHubAccount);
+  }
+
+  async createGitHubAccount(input: CreateGitHubAccountInput): Promise<GitHubAccount> {
+    const raw = await this.request<RawGitHubAccount>('POST', '/github-accounts', {
+      display_name: input.displayName,
+      base_url: input.baseUrl ?? 'https://github.com',
+      username: input.username ?? null,
+    });
+    return toGitHubAccount(raw);
+  }
+
+  async deleteGitHubAccount(id: string): Promise<void> {
+    await this.request<void>('DELETE', `/github-accounts/${id}`);
+  }
+
+  async updateGitHubAccountUsername(accountId: string, username: string): Promise<GitHubAccount> {
+    const raw = await this.request<RawGitHubAccount>(
+      'PATCH',
+      `/github-accounts/${accountId}/username`,
+      { username },
+    );
+    return toGitHubAccount(raw);
+  }
+
+  // ── Repositories ──────────────────────────────────────────────────────────
+
   async listRepositories(): Promise<Repository[]> {
     const raw = await this.request<RawRepository[]>('GET', '/repositories');
     return raw.map(toRepository);
@@ -210,8 +271,11 @@ export class BackendClient {
   async createRepository(input: CreateRepositoryInput): Promise<Repository> {
     const raw = await this.request<RawRepository>('POST', '/repositories', {
       local_path: input.localPath,
-      gitlab_instance_id: input.gitlabInstanceId,
-      gitlab_project_path: input.gitlabProjectPath,
+      provider_type: input.providerType,
+      gitlab_instance_id: input.gitlabInstanceId ?? null,
+      gitlab_project_path: input.gitlabProjectPath ?? null,
+      github_account_id: input.githubAccountId ?? null,
+      github_repo_path: input.githubRepoPath ?? null,
       display_name: input.displayName,
     });
     return toRepository(raw);
@@ -220,6 +284,8 @@ export class BackendClient {
   async deleteRepository(id: string): Promise<void> {
     await this.request<void>('DELETE', `/repositories/${id}`);
   }
+
+  // ── Review Sessions ───────────────────────────────────────────────────────
 
   async listReviewSessions(repositoryId: string): Promise<ReviewSession[]> {
     const raw = await this.request<RawReviewSession[]>(
@@ -256,6 +322,8 @@ export class BackendClient {
   async deleteReviewSession(sessionId: string): Promise<void> {
     await this.request<void>('DELETE', `/review-sessions/${sessionId}`);
   }
+
+  // ── Draft Comments ────────────────────────────────────────────────────────
 
   async listDraftComments(repositoryId: string): Promise<DraftComment[]> {
     const raw = await this.request<RawDraftComment[]>(

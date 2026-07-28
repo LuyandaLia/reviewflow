@@ -1,5 +1,7 @@
 import * as vscode from 'vscode';
 import type { BackendClient } from '../api/backendClient';
+import { publishCommentToGitHub } from '../github/publishGithubComment';
+import { promptPrNumber } from '../github/githubUtils';
 import { publishCommentToGitLab } from '../gitlab/publishComment';
 import { promptMrIid } from '../gitlab/publishUtils';
 import type { SecretStorageService } from '../gitlab/secretStorageService';
@@ -95,13 +97,8 @@ export async function publishInlineComment(
     return;
   }
 
-  const success = await publishCommentToGitLab(
-    draft,
-    repo,
-    client,
-    secrets,
-    extensionContext,
-  );
+  const publish = repo.providerType === 'github' ? publishCommentToGitHub : publishCommentToGitLab;
+  const success = await publish(draft, repo, client, secrets, extensionContext);
 
   if (success) {
     treeProvider.refresh();
@@ -155,13 +152,8 @@ export async function publishReviewComment(
     return;
   }
 
-  const success = await publishCommentToGitLab(
-    draft,
-    repo,
-    client,
-    secrets,
-    extensionContext,
-  );
+  const publish = repo.providerType === 'github' ? publishCommentToGitHub : publishCommentToGitLab;
+  const success = await publish(draft, repo, client, secrets, extensionContext);
 
   if (success) {
     treeProvider.refresh();
@@ -207,9 +199,17 @@ export async function changeCachedMrIid(
     return;
   }
 
-  const iid = await promptMrIid(pick.repo);
-  if (iid) {
-    await extensionContext.globalState.update(`reviewflow.lastMrIid.${pick.repo.id}`, iid);
-    vscode.window.showInformationMessage(`ReviewFlow: MR IID set to !${iid} for ${pick.repo.displayName}.`);
+  if (pick.repo.providerType === 'github') {
+    const prNumber = await promptPrNumber(pick.repo);
+    if (prNumber) {
+      await extensionContext.globalState.update(`reviewflow.lastPrNumber.${pick.repo.id}`, prNumber);
+      vscode.window.showInformationMessage(`ReviewFlow: PR number set to #${prNumber} for ${pick.repo.displayName}.`);
+    }
+  } else {
+    const iid = await promptMrIid(pick.repo);
+    if (iid) {
+      await extensionContext.globalState.update(`reviewflow.lastMrIid.${pick.repo.id}`, iid);
+      vscode.window.showInformationMessage(`ReviewFlow: MR IID set to !${iid} for ${pick.repo.displayName}.`);
+    }
   }
 }

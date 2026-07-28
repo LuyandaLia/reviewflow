@@ -4,6 +4,7 @@ import { BackendClient } from './api/backendClient';
 import { RepositoryTreeProvider } from './providers/repositoryTreeProvider';
 import type {
   DraftCommentTreeItem,
+  GitHubAccountTreeItem,
   InstanceTreeItem,
   RepoTreeItem,
   ReviewSessionTreeItem,
@@ -11,6 +12,8 @@ import type {
 import { runSetupWizard } from './commands/setup';
 import { addGitLabInstance } from './commands/addGitLabInstance';
 import { removeGitLabInstance } from './commands/removeGitLabInstance';
+import { addGitHubAccount } from './commands/addGitHubAccount';
+import { removeGitHubAccount } from './commands/removeGitHubAccount';
 import { addRepository } from './commands/addRepository';
 import { removeRepository } from './commands/removeRepository';
 import { addDraftComment } from './commands/addDraftComment';
@@ -122,6 +125,15 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand(
       'reviewflow.removeGitLabInstance',
       (item: InstanceTreeItem) => removeGitLabInstance(item, client, treeProvider),
+    ),
+
+    vscode.commands.registerCommand('reviewflow.addGitHubAccount', () =>
+      addGitHubAccount(client, secretsService, treeProvider),
+    ),
+
+    vscode.commands.registerCommand(
+      'reviewflow.removeGitHubAccount',
+      (item: GitHubAccountTreeItem) => removeGitHubAccount(item, client, secretsService, treeProvider),
     ),
 
     vscode.commands.registerCommand('reviewflow.addRepository', () =>
@@ -303,14 +315,14 @@ export function activate(context: vscode.ExtensionContext): void {
       treeProvider.refresh();
       void refreshCommentUi();
 
-      // Restore the setupPending context variable after a restart
       restoreSetupPendingContext(context);
 
-      // Show the welcome dialog whenever no instances are configured and the user
-      // hasn't already clicked "Later" (setupPending). This naturally handles
-      // reinstalls where globalState persists but the backend DB is fresh.
-      const instances = await client.listGitLabInstances().catch(() => []);
-      if (instances.length === 0 && !isSetupPending(context)) {
+      const [gitlabInstances, githubAccounts] = await Promise.all([
+        client.listGitLabInstances().catch(() => []),
+        client.listGitHubAccounts().catch(() => []),
+      ]);
+      const hasProviders = gitlabInstances.length > 0 || githubAccounts.length > 0;
+      if (!hasProviders && !isSetupPending(context)) {
         void showWelcomeDialog(context, () =>
           runSetupWizard(client, secretsService, treeProvider),
         );

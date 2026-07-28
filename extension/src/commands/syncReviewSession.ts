@@ -21,6 +21,13 @@ export async function syncReviewSession(
     return;
   }
 
+  if (item.repo.providerType === 'github') {
+    vscode.window.showInformationMessage(
+      'ReviewFlow: Sync is not yet supported for GitHub repositories.',
+    );
+    return;
+  }
+
   // Only sync comments that were published and have GitLab tracking info.
   const syncable = comments.filter(
     (c) => c.status === 'published' && c.gitlabNoteId !== null && c.gitlabMrIid !== null,
@@ -74,7 +81,7 @@ export async function syncReviewSession(
     async (progress) => {
       let projectId: number;
       try {
-        const project = await glClient.getProject(item.repo.gitlabProjectPath);
+        const project = await glClient.getProject(item.repo.gitlabProjectPath!);
         projectId = project.id;
       } catch (err) {
         const wasAuth = await handleAuthError(err, secrets, instance);

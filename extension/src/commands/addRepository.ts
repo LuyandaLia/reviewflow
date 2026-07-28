@@ -50,24 +50,46 @@ export async function addRepository(
   client: BackendClient,
   provider: RepositoryTreeProvider,
 ): Promise<void> {
-  const instances = await client.listGitLabInstances().catch(() => []);
-  if (instances.length === 0) {
+  const [gitlabInstances, githubAccounts] = await Promise.all([
+    client.listGitLabInstances().catch(() => []),
+    client.listGitHubAccounts().catch(() => []),
+  ]);
+
+  if (gitlabInstances.length === 0 && githubAccounts.length === 0) {
     vscode.window.showErrorMessage(
-      'No GitLab instances registered. Add a GitLab instance first.',
+      'No providers registered. Run ReviewFlow: Setup to connect to GitLab or GitHub first.',
     );
     return;
   }
+
+  // Step 1: Choose provider account
+  type ProviderItem = vscode.QuickPickItem & { id: string; type: 'gitlab' | 'github' };
+  const providerItems: ProviderItem[] = [
+    ...gitlabInstances.map((i) => ({
+      label: `$(server) ${i.displayName}`,
+      description: i.baseUrl,
+      id: i.id,
+      type: 'gitlab' as const,
+    })),
+    ...githubAccounts.map((a) => ({
+      label: `$(github) ${a.displayName}`,
+      description: a.username ? `@${a.username}` : a.baseUrl,
+      id: a.id,
+      type: 'github' as const,
+    })),
+  ];
 
   const detected = await detectGitRepositories();
   const autoDetected = detected.length === 1;
   const total = autoDetected ? 3 : 4;
 
-  const instancePick = await vscode.window.showQuickPick(
-    instances.map((i) => ({ label: i.displayName, description: i.baseUrl, id: i.id })),
-    { title: `Add Repository (1/${total})`, placeHolder: 'Select a GitLab instance' },
-  );
-  if (!instancePick) return;
+  const providerPick = await vscode.window.showQuickPick(providerItems, {
+    title: `Add Repository (1/${total})`,
+    placeHolder: 'Select the provider account',
+  });
+  if (!providerPick) return;
 
+  // Step 2: Local path
   let localPath: string;
 
   if (autoDetected) {
@@ -91,16 +113,22 @@ export async function addRepository(
     localPath = uris[0].fsPath;
   }
 
+  // Step 3: Project / repo path
   const projectStep = autoDetected ? 2 : 3;
+  const isGitHub = providerPick.type === 'github';
   const projectInput = await vscode.window.showInputBox({
     title: `Add Repository (${projectStep}/${total})`,
-    prompt: 'GitLab project path or full URL',
-    placeHolder: 'group/my-project  or  https://gitlab.example.com/group/my-project',
+    prompt: isGitHub ? 'GitHub repository path or full URL' : 'GitLab project path or full URL',
+    placeHolder: isGitHub
+      ? 'owner/repo  or  https://github.com/owner/repo'
+      : 'group/my-project  or  https://gitlab.example.com/group/my-project',
     validateInput: (v) => {
       const extracted = extractProjectPath(v);
       return extracted.includes('/')
         ? undefined
-        : 'Enter a path like group/project or a full GitLab URL.';
+        : isGitHub
+          ? 'Enter a path like owner/repo or a full GitHub URL.'
+          : 'Enter a path like group/project or a full GitLab URL.';
     },
   });
   if (projectInput === undefined) return;
@@ -108,6 +136,7 @@ export async function addRepository(
   const projectPath = extractProjectPath(projectInput);
   const defaultName = path.basename(projectPath);
 
+  // Step 4: Display name
   const nameStep = autoDetected ? 3 : 4;
   const displayName = await vscode.window.showInputBox({
     title: `Add Repository (${nameStep}/${total})`,
@@ -118,12 +147,23 @@ export async function addRepository(
   if (displayName === undefined) return;
 
   try {
-    await client.createRepository({
-      localPath,
-      gitlabInstanceId: instancePick.id,
-      gitlabProjectPath: projectPath,
-      displayName: displayName.trim(),
-    });
+    if (isGitHub) {
+      await client.createRepository({
+        localPath,
+        providerType: 'github',
+        githubAccountId: providerPick.id,
+        githubRepoPath: projectPath,
+        displayName: displayName.trim(),
+      });
+    } else {
+      await client.createRepository({
+        localPath,
+        providerType: 'gitlab',
+        gitlabInstanceId: providerPick.id,
+        gitlabProjectPath: projectPath,
+        displayName: displayName.trim(),
+      });
+    }
     provider.refresh();
   } catch (err) {
     if (err instanceof BackendError) {
@@ -133,7 +173,7 @@ export async function addRepository(
           break;
         case 'DUPLICATE_PROJECT':
           vscode.window.showErrorMessage(
-            'This GitLab project is already registered for that instance.',
+            `This ${isGitHub ? 'GitHub repository' : 'GitLab project'} is already registered for that account.`,
           );
           break;
         case 'PATH_NOT_FOUND':
