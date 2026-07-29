@@ -34,16 +34,16 @@ ReviewFlow is an IDE-native GitLab code review workspace for Cursor and VS Code.
 
 **Mac / Linux**
 ```bash
-code --install-extension reviewflow-0.1.0.vsix
+code --install-extension reviewflow-0.2.0.vsix
 # or for Cursor:
-cursor --install-extension reviewflow-0.1.0.vsix
+cursor --install-extension reviewflow-0.2.0.vsix
 ```
 
 **Windows (PowerShell)**
 ```powershell
-code --install-extension reviewflow-0.1.0.vsix
+code --install-extension reviewflow-0.2.0.vsix
 # or for Cursor:
-cursor --install-extension reviewflow-0.1.0.vsix
+cursor --install-extension reviewflow-0.2.0.vsix
 ```
 
 ---
