@@ -178,8 +178,11 @@ export function activate(context: vscode.ExtensionContext): void {
 
     vscode.commands.registerCommand(
       'reviewflow.activateReviewSession',
-      (item: ReviewSessionTreeItem) =>
-        activateReviewSession(item, client, treeProvider, commentController),
+      async (item: ReviewSessionTreeItem) => {
+        await activateReviewSession(item, client, treeProvider, commentController);
+        // Auto-sync after activation — fire-and-forget; errors are handled inside sync.
+        void syncReviewSession(item, client, treeProvider, commentController, secretsService, context);
+      },
     ),
 
     vscode.commands.registerCommand(
