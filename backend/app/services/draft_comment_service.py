@@ -270,6 +270,7 @@ class DraftCommentService:
             published_at=None,
             remote_author=req.remote_author,
             is_resolved=req.is_resolved,
+            parent_note_id=req.parent_note_id,
             created_at=now,
             updated_at=now,
         )
@@ -279,8 +280,8 @@ class DraftCommentService:
                 (id, repository_id, review_session_id, file_path, line_number,
                  end_line_number, comment_text, severity, status, origin,
                  gitlab_note_id, gitlab_discussion_id, gitlab_mr_iid,
-                 remote_author, is_resolved, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 remote_author, is_resolved, parent_note_id, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 comment.id,
@@ -298,6 +299,7 @@ class DraftCommentService:
                 comment.gitlab_mr_iid,
                 comment.remote_author,
                 int(comment.is_resolved),
+                comment.parent_note_id,
                 comment.created_at.isoformat(),
                 comment.updated_at.isoformat(),
             ),
@@ -327,6 +329,7 @@ def _row_to_comment(row: aiosqlite.Row) -> DraftComment:
         published_at=row["published_at"],
         remote_author=row["remote_author"] if "remote_author" in keys else None,
         is_resolved=bool(row["is_resolved"]) if "is_resolved" in keys else False,
+        parent_note_id=row["parent_note_id"] if "parent_note_id" in keys else None,
         created_at=datetime.fromisoformat(row["created_at"]),
         updated_at=datetime.fromisoformat(row["updated_at"]),
     )

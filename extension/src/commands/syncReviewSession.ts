@@ -129,6 +129,7 @@ export async function syncReviewSession(
             commentText: rc.body,
             remoteAuthor: rc.authorUsername,
             isResolved: rc.isResolved,
+            parentNoteId: rc.parentNoteId,
           });
 
           if (isNew) {

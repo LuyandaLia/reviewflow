@@ -89,6 +89,7 @@ export interface DraftComment {
   publishedAt: string | null;
   remoteAuthor: string | null;
   isResolved: boolean;
+  parentNoteId: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -113,6 +114,7 @@ export interface UpsertImportedCommentInput {
   commentText: string;
   remoteAuthor?: string | null;
   isResolved?: boolean;
+  parentNoteId?: string | null;
 }
 
 export interface GitLabUser {

@@ -234,6 +234,19 @@ export class GitLabClient {
     }
   }
 
+  async addNoteToDiscussion(
+    projectId: number,
+    mrIid: number,
+    discussionId: string,
+    body: string,
+  ): Promise<{ id: number }> {
+    return this.request<{ id: number }>(
+      'POST',
+      `/projects/${projectId}/merge_requests/${mrIid}/discussions/${discussionId}/notes`,
+      { body },
+    );
+  }
+
   async fetchMrDiscussions(projectId: number, mrIid: number): Promise<GitLabDiscussionFull[]> {
     const allDiscussions: GitLabDiscussionFull[] = [];
     let page = 1;

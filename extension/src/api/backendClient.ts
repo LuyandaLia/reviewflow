@@ -63,6 +63,7 @@ interface RawDraftComment {
   published_at: string | null;
   remote_author: string | null;
   is_resolved: boolean;
+  parent_note_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -143,6 +144,7 @@ function toDraftComment(raw: RawDraftComment): DraftComment {
     publishedAt: raw.published_at,
     remoteAuthor: raw.remote_author ?? null,
     isResolved: raw.is_resolved ?? false,
+    parentNoteId: raw.parent_note_id ?? null,
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,
   };
@@ -445,6 +447,7 @@ export class BackendClient {
         comment_text: input.commentText,
         remote_author: input.remoteAuthor ?? null,
         is_resolved: input.isResolved ?? false,
+        parent_note_id: input.parentNoteId ?? null,
       },
     );
     return toDraftComment(raw);

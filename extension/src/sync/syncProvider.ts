@@ -1,6 +1,7 @@
 export interface RemoteComment {
   noteId: string;
   discussionId: string;
+  parentNoteId: string | null;
   filePath: string | null;
   lineNumber: number | null;
   endLineNumber: number | null;

@@ -27,6 +27,7 @@ class DraftComment:
     published_at: Optional[str]
     remote_author: Optional[str]
     is_resolved: bool
+    parent_note_id: Optional[str]
     created_at: datetime
     updated_at: datetime
 
@@ -73,6 +74,7 @@ class UpsertImportedCommentRequest(BaseModel):
     comment_text: str
     remote_author: Optional[str] = None
     is_resolved: bool = False
+    parent_note_id: Optional[str] = None
 
 
 class DraftCommentResponse(BaseModel):
@@ -94,6 +96,7 @@ class DraftCommentResponse(BaseModel):
     published_at: Optional[str]
     remote_author: Optional[str]
     is_resolved: bool
+    parent_note_id: Optional[str]
     created_at: str
     updated_at: str
 
@@ -118,6 +121,7 @@ class DraftCommentResponse(BaseModel):
             published_at=c.published_at,
             remote_author=c.remote_author,
             is_resolved=c.is_resolved,
+            parent_note_id=c.parent_note_id,
             created_at=c.created_at.isoformat(),
             updated_at=c.updated_at.isoformat(),
         )
