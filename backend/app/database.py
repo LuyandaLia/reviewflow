@@ -44,6 +44,7 @@ async def init_db() -> None:
         sql5 = (_MIGRATIONS_DIR / "005_github_accounts.sql").read_text()
         await conn.executescript(sql5)
         await _migrate_add_github_support(conn)
+        await _migrate_add_sync_fields(conn)
 
 
 async def _migrate_remove_project_id(conn: aiosqlite.Connection) -> None:
@@ -228,3 +229,27 @@ async def _migrate_add_github_support(conn: aiosqlite.Connection) -> None:
         DROP TABLE repositories;
         ALTER TABLE repositories_new RENAME TO repositories;
     """)
+
+
+async def _migrate_add_sync_fields(conn: aiosqlite.Connection) -> None:
+    """One-time migration: add remote_author, is_resolved to draft_comments and
+    last_synced_at to review_sessions for remote comment synchronization."""
+    async with conn.execute("PRAGMA table_info(draft_comments)") as cursor:
+        dc_cols = {row[1] for row in await cursor.fetchall()}
+    if "remote_author" not in dc_cols:
+        await conn.execute("ALTER TABLE draft_comments ADD COLUMN remote_author TEXT")
+        await conn.commit()
+    if "is_resolved" not in dc_cols:
+        await conn.execute(
+            "ALTER TABLE draft_comments ADD COLUMN is_resolved INTEGER NOT NULL DEFAULT 0"
+        )
+        await conn.commit()
+    if "parent_note_id" not in dc_cols:
+        await conn.execute("ALTER TABLE draft_comments ADD COLUMN parent_note_id TEXT")
+        await conn.commit()
+
+    async with conn.execute("PRAGMA table_info(review_sessions)") as cursor:
+        rs_cols = {row[1] for row in await cursor.fetchall()}
+    if "last_synced_at" not in rs_cols:
+        await conn.execute("ALTER TABLE review_sessions ADD COLUMN last_synced_at TEXT")
+        await conn.commit()

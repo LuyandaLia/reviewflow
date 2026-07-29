@@ -5,7 +5,11 @@ import aiosqlite
 
 from app.database import get_db
 from app.models.draft_comment import DraftCommentResponse
-from app.models.review_session import CreateReviewSessionRequest, ReviewSessionResponse, UpdateReviewSessionRequest
+from app.models.review_session import (
+    CreateReviewSessionRequest,
+    ReviewSessionResponse,
+    UpdateReviewSessionRequest,
+)
 from app.services.draft_comment_service import DraftCommentService
 from app.services.review_session_service import ReviewSessionService
 
@@ -84,3 +88,16 @@ async def list_session_draft_comments(
     svc = DraftCommentService(db)
     comments = await svc.list_by_session(session_id)
     return [DraftCommentResponse.from_domain(c) for c in comments]
+
+
+@router.post(
+    "/review-sessions/{session_id}/sync-time",
+    response_model=ReviewSessionResponse,
+)
+async def update_sync_time(
+    session_id: str,
+    svc: ReviewSessionService = Depends(_svc),
+):
+    """Record that a successful sync completed now."""
+    session = await svc.touch_synced_at(session_id)
+    return ReviewSessionResponse.from_domain(session)

@@ -10,6 +10,7 @@ import type {
   Repository,
   ReviewSession,
   UpsertGitLabUserInput,
+  UpsertImportedCommentInput,
 } from '../models/types';
 import type { BackendManager } from '../backend/backendManager';
 
@@ -60,6 +61,9 @@ interface RawDraftComment {
   published_by_user_id: number | null;
   published_by_username: string | null;
   published_at: string | null;
+  remote_author: string | null;
+  is_resolved: boolean;
+  parent_note_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -94,6 +98,7 @@ interface RawReviewSession {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  last_synced_at: string | null;
 }
 
 function toInstance(raw: RawGitLabInstance): GitLabInstance {
@@ -137,6 +142,9 @@ function toDraftComment(raw: RawDraftComment): DraftComment {
     publishedByUserId: raw.published_by_user_id,
     publishedByUsername: raw.published_by_username,
     publishedAt: raw.published_at,
+    remoteAuthor: raw.remote_author ?? null,
+    isResolved: raw.is_resolved ?? false,
+    parentNoteId: raw.parent_note_id ?? null,
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,
   };
@@ -177,6 +185,7 @@ function toReviewSession(raw: RawReviewSession): ReviewSession {
     isActive: raw.is_active,
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,
+    lastSyncedAt: raw.last_synced_at ?? null,
   };
 }
 
@@ -418,5 +427,37 @@ export class BackendClient {
 
   async deleteDraftComment(id: string): Promise<void> {
     await this.request<void>('DELETE', `/draft-comments/${id}`);
+  }
+
+  async upsertImportedComment(
+    sessionId: string,
+    input: UpsertImportedCommentInput,
+  ): Promise<DraftComment> {
+    const raw = await this.request<RawDraftComment>(
+      'POST',
+      `/review-sessions/${sessionId}/import-comments`,
+      {
+        review_session_id: sessionId,
+        gitlab_note_id: input.gitlabNoteId,
+        gitlab_discussion_id: input.gitlabDiscussionId ?? null,
+        gitlab_mr_iid: input.gitlabMrIid ?? null,
+        file_path: input.filePath,
+        line_number: input.lineNumber,
+        end_line_number: input.endLineNumber ?? null,
+        comment_text: input.commentText,
+        remote_author: input.remoteAuthor ?? null,
+        is_resolved: input.isResolved ?? false,
+        parent_note_id: input.parentNoteId ?? null,
+      },
+    );
+    return toDraftComment(raw);
+  }
+
+  async updateSessionSyncTime(sessionId: string): Promise<ReviewSession> {
+    const raw = await this.request<RawReviewSession>(
+      'POST',
+      `/review-sessions/${sessionId}/sync-time`,
+    );
+    return toReviewSession(raw);
   }
 }

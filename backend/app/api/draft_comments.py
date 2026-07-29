@@ -9,6 +9,7 @@ from app.models.draft_comment import (
     DraftCommentResponse,
     UpdateDraftCommentRequest,
     UpdatePublishStatusRequest,
+    UpsertImportedCommentRequest,
 )
 from app.services.draft_comment_service import DraftCommentService
 
@@ -80,3 +81,23 @@ async def delete_draft_comment(
 ):
     await svc.delete(comment_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/review-sessions/{session_id}/import-comments",
+    response_model=DraftCommentResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def upsert_imported_comment(
+    session_id: str,
+    req: UpsertImportedCommentRequest,
+    svc: DraftCommentService = Depends(_svc),
+):
+    """Upsert a single remote comment into the session.
+
+    Inserts if the gitlab_note_id is new; updates in-place if origin='imported'.
+    Local manual/ai drafts sharing the same note ID are returned unchanged.
+    """
+    req.review_session_id = session_id
+    comment, _ = await svc.upsert_imported(req)
+    return DraftCommentResponse.from_domain(comment)

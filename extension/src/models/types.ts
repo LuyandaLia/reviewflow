@@ -39,6 +39,7 @@ export interface ReviewSession {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  lastSyncedAt: string | null;
 }
 
 export interface CreateGitLabInstanceInput {
@@ -76,7 +77,7 @@ export interface DraftComment {
   commentText: string;
   severity: string;
   status: string; // 'draft' | 'published' | 'failed'
-  origin: string; // 'manual' | 'ai'
+  origin: string; // 'manual' | 'ai' | 'imported'
   // Stores the remote comment/note ID (GitLab note ID or GitHub comment ID)
   gitlabNoteId: string | null;
   // Stores the remote discussion ID (GitLab discussion ID; empty string for GitHub inline comments)
@@ -86,6 +87,9 @@ export interface DraftComment {
   publishedByUserId: number | null;
   publishedByUsername: string | null;
   publishedAt: string | null;
+  remoteAuthor: string | null;
+  isResolved: boolean;
+  parentNoteId: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -98,6 +102,19 @@ export interface CreateDraftCommentInput {
   commentText: string;
   severity?: string;
   origin?: string;
+}
+
+export interface UpsertImportedCommentInput {
+  gitlabNoteId: string;
+  gitlabDiscussionId?: string | null;
+  gitlabMrIid?: number | null;
+  filePath: string;
+  lineNumber: number;
+  endLineNumber?: number | null;
+  commentText: string;
+  remoteAuthor?: string | null;
+  isResolved?: boolean;
+  parentNoteId?: string | null;
 }
 
 export interface GitLabUser {

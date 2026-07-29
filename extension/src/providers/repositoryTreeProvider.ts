@@ -59,7 +59,11 @@ export class ReviewSessionTreeItem extends vscode.TreeItem {
     this.contextValue = session.isActive ? 'reviewSessionActive' : 'reviewSession';
     this.description = session.isActive ? '(active)' : undefined;
     this.iconPath = new vscode.ThemeIcon(session.isActive ? 'circle-filled' : 'circle-outline');
-    this.tooltip = `${session.name}${session.isActive ? ' — active' : ''}`;
+
+    const syncLine = session.lastSyncedAt
+      ? `\nLast synced: ${new Date(session.lastSyncedAt).toLocaleString()}`
+      : '\nNot yet synced';
+    this.tooltip = `${session.name}${session.isActive ? ' — active' : ''}${syncLine}`;
   }
 }
 
@@ -88,25 +92,44 @@ export class DraftCommentTreeItem extends vscode.TreeItem {
     readonly comment: DraftComment,
     readonly repo: Repository,
   ) {
-    const basename = path.basename(comment.filePath);
-    super(`${basename}:${comment.lineNumber}`, vscode.TreeItemCollapsibleState.None);
+    const basename = comment.filePath ? path.basename(comment.filePath) : '(general)';
+    const lineLabel = comment.filePath ? `:${comment.lineNumber}` : '';
+    super(`${basename}${lineLabel}`, vscode.TreeItemCollapsibleState.None);
     this.description = comment.commentText.split('\n')[0];
 
     const provider = repo.providerType === 'github' ? 'GitHub' : 'GitLab';
     const prLabel = repo.providerType === 'github' ? `PR #${comment.gitlabMrIid}` : `MR !${comment.gitlabMrIid}`;
-    const statusLabel =
-      comment.status === 'published'
-        ? comment.publishedByUsername
-          ? `Published to ${provider} by @${comment.publishedByUsername}`
-          : `Published to ${provider}${comment.gitlabMrIid ? ` (${prLabel})` : ''}`
-        : comment.status === 'failed'
-          ? 'Publish failed — right-click to retry'
-          : comment.origin === 'ai'
-            ? 'AI Suggestion'
-            : 'Draft';
-    this.tooltip = `[${statusLabel}] ${comment.filePath}:${comment.lineNumber}\n\n${comment.commentText}`;
+    let statusLabel: string;
+    if (comment.origin === 'imported') {
+      const author = comment.remoteAuthor ? `@${comment.remoteAuthor}` : 'remote';
+      statusLabel = comment.isResolved
+        ? `Resolved — imported from ${author}`
+        : `Imported from ${author}`;
+    } else if (comment.status === 'published') {
+      statusLabel = comment.publishedByUsername
+        ? `Published to ${provider} by @${comment.publishedByUsername}`
+        : `Published to ${provider}${comment.gitlabMrIid ? ` (${prLabel})` : ''}`;
+    } else if (comment.status === 'failed') {
+      statusLabel = 'Publish failed — right-click to retry';
+    } else if (comment.origin === 'ai') {
+      statusLabel = 'AI Suggestion';
+    } else {
+      statusLabel = 'Draft';
+    }
 
-    if (comment.status === 'published') {
+    const locationLine = comment.filePath
+      ? `${comment.filePath}:${comment.lineNumber}`
+      : '(no file position)';
+    this.tooltip = `[${statusLabel}] ${locationLine}\n\n${comment.commentText}`;
+
+    if (comment.origin === 'imported') {
+      this.contextValue = comment.isResolved
+        ? 'draftCommentImportedResolved'
+        : 'draftCommentImported';
+      this.iconPath = new vscode.ThemeIcon(
+        comment.isResolved ? 'pass-filled' : 'cloud-download',
+      );
+    } else if (comment.status === 'published') {
       this.contextValue = 'draftCommentPublished';
       this.iconPath = new vscode.ThemeIcon('pass');
     } else if (comment.status === 'failed') {

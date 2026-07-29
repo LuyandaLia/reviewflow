@@ -335,7 +335,7 @@
         },
         {
           "command": "reviewflow.removeDraftComment",
-          "when": "view == reviewflow.repositories && (viewItem == draftComment || viewItem == draftCommentFailed || viewItem == draftCommentPublished)",
+          "when": "view == reviewflow.repositories && (viewItem == draftComment || viewItem == draftCommentFailed || viewItem == draftCommentPublished || viewItem == draftCommentImported || viewItem == draftCommentImportedResolved)",
           "group": "inline"
         },
         {
